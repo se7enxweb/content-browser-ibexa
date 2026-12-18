@@ -51,6 +51,11 @@
     "minimum-stability": "dev",
     "prefer-stable": true,
     "replace": {
-        "netgen/content-browser-ibexa": "*"
+        "netgen/content-browser-ibexa": "self.version"
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-ibexa6": "3.0.x-dev"
+        }
     }
 }
