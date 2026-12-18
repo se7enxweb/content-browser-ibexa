@@ -1,5 +1,5 @@
 {
-    "name": "netgen/content-browser-ibexa",
+    "name": "se7enxweb/content-browser-ibexa",
     "description": "Netgen Content Browser & Ibexa CMS integration",
     "license": "GPL-2.0-only",
     "type": "symfony-bundle",
@@ -12,7 +12,7 @@
     "require": {
         "php": "^8.4",
         "netgen/content-browser": "~2.0.0",
-        "ibexa/core": "^5.0"
+        "ibexa/core": "~6.0.x-dev"
     },
     "require-dev": {
         "netgen/layouts-coding-standard": "^3.0",
@@ -22,7 +22,7 @@
         "phpstan/phpstan-strict-rules": "^2.0",
         "phpstan/phpstan-phpunit": "^2.0",
         "matthiasnoback/symfony-dependency-injection-test": "^6.3",
-        "netgen/tagsbundle": "^6.0"
+        "se7enxweb/tagsbundle": "dev-ibexa6"
     },
     "config": {
         "allow-plugins": {
@@ -50,9 +50,7 @@
     },
     "minimum-stability": "dev",
     "prefer-stable": true,
-    "extra": {
-        "branch-alias": {
-            "dev-master": "2.0.x-dev"
-        }
+    "replace": {
+        "netgen/content-browser-ibexa": "*"
     }
 }
