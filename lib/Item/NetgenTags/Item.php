@@ -10,40 +10,28 @@ use Netgen\TagsBundle\API\Repository\Values\Tags\Tag;
 
 final class Item implements ItemInterface, LocationInterface, NetgenTagsInterface
 {
-    public function __construct(private Tag $tag, private string $name) {}
-
-    public function getLocationId(): int
-    {
-        return $this->tag->id;
+    public int $locationId {
+        get => $this->tag->id;
     }
 
-    public function getValue(): int
-    {
-        return $this->tag->id;
+    public int $value {
+        get => $this->tag->id;
     }
 
-    public function getName(): string
-    {
-        return $this->name;
+    public ?int $parentId {
+        get => $this->tag->parentTagId !== 0 ? $this->tag->parentTagId : null;
     }
 
-    public function getParentId(): ?int
-    {
-        return $this->tag->parentTagId !== 0 ? $this->tag->parentTagId : null;
+    public true $isVisible {
+        get => true;
     }
 
-    public function isVisible(): bool
-    {
-        return true;
+    public bool $isSelectable {
+        get => $this->tag->id !== 0;
     }
 
-    public function isSelectable(): bool
-    {
-        return $this->tag->id !== 0;
-    }
-
-    public function getTag(): Tag
-    {
-        return $this->tag;
-    }
+    public function __construct(
+        public private(set) Tag $tag,
+        public private(set) string $name,
+    ) {}
 }

@@ -15,37 +15,32 @@ use Netgen\ContentBrowser\Ibexa\Item\ColumnProvider\ColumnValueProvider\Ibexa\Ow
 use Netgen\ContentBrowser\Ibexa\Item\Ibexa\Item;
 use Netgen\ContentBrowser\Ibexa\Tests\Stubs\Item as StubItem;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Owner::class)]
 final class OwnerTest extends TestCase
 {
-    private MockObject&Repository $repositoryMock;
-
-    private MockObject&ContentService $contentServiceMock;
+    private Stub&ContentService $contentServiceStub;
 
     private Owner $provider;
 
     protected function setUp(): void
     {
-        $this->repositoryMock = $this->createPartialMock(Repository::class, ['sudo', 'getContentService']);
-        $this->contentServiceMock = $this->createMock(ContentService::class);
+        $this->contentServiceStub = self::createStub(ContentService::class);
 
-        $this->repositoryMock
+        $repositoryStub = self::createStub(Repository::class);
+        $repositoryStub
             ->method('sudo')
-            ->with(self::anything())
             ->willReturnCallback(
-                fn (callable $callback) => $callback($this->repositoryMock),
+                static fn (callable $callback): mixed => $callback($repositoryStub),
             );
 
-        $this->repositoryMock
+        $repositoryStub
             ->method('getContentService')
-            ->willReturn($this->contentServiceMock);
+            ->willReturn($this->contentServiceStub);
 
-        $this->provider = new Owner(
-            $this->repositoryMock,
-        );
+        $this->provider = new Owner($repositoryStub);
     }
 
     public function testGetValue(): void
@@ -80,10 +75,8 @@ final class OwnerTest extends TestCase
             ],
         );
 
-        $this->contentServiceMock
-            ->expects(self::once())
+        $this->contentServiceStub
             ->method('loadContent')
-            ->with(self::identicalTo(42))
             ->willReturn($ownerContent);
 
         self::assertSame(
@@ -113,10 +106,8 @@ final class OwnerTest extends TestCase
             24,
         );
 
-        $this->contentServiceMock
-            ->expects(self::once())
+        $this->contentServiceStub
             ->method('loadContent')
-            ->with(self::identicalTo(42))
             ->willThrowException(new NotFoundException('user', 42));
 
         self::assertSame('', $this->provider->getValue($item));

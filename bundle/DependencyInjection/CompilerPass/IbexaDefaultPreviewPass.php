@@ -7,6 +7,8 @@ namespace Netgen\Bundle\ContentBrowserIbexaBundle\DependencyInjection\CompilerPa
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
+use function sprintf;
+
 final class IbexaDefaultPreviewPass implements CompilerPassInterface
 {
     public function process(ContainerBuilder $container): void
@@ -25,12 +27,12 @@ final class IbexaDefaultPreviewPass implements CompilerPassInterface
 
         /** @var string[] $siteAccessList */
         $siteAccessList = $container->getParameter('ibexa.site_access.list');
-        $scopes = [...['default'], ...$siteAccessList];
+        $scopes = ['default', ...$siteAccessList];
 
         foreach ($scopes as $scope) {
             $scopeParams = [
-                "ibexa.site_access.config.{$scope}.content_view",
-                "ibexa.site_access.config.{$scope}.location_view",
+                sprintf('ibexa.site_access.config.%s.content_view', $scope),
+                sprintf('ibexa.site_access.config.%s.location_view', $scope),
             ];
 
             foreach ($scopeParams as $scopeParam) {
@@ -57,7 +59,7 @@ final class IbexaDefaultPreviewPass implements CompilerPassInterface
      */
     private function addDefaultPreviewRule(?array $scopeRules, array $defaultRule): array
     {
-        $scopeRules = $scopeRules ?? [];
+        $scopeRules ??= [];
         $contentBrowserRules = $scopeRules['ngcb_preview'] ?? [];
 
         $contentBrowserRules += [

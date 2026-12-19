@@ -12,7 +12,9 @@ use Netgen\ContentBrowser\Item\ItemInterface;
 
 final class Owner implements ColumnValueProviderInterface
 {
-    public function __construct(private Repository $repository) {}
+    public function __construct(
+        private Repository $repository,
+    ) {}
 
     public function getValue(ItemInterface $item): ?string
     {
@@ -21,10 +23,10 @@ final class Owner implements ColumnValueProviderInterface
         }
 
         return $this->repository->sudo(
-            function () use ($item): string {
+            static function (Repository $repository) use ($item): string {
                 try {
-                    return $this->repository->getContentService()->loadContent(
-                        $item->getContent()->contentInfo->ownerId,
+                    return $repository->getContentService()->loadContent(
+                        $item->content->contentInfo->ownerId,
                     )->getName() ?? '';
                 } catch (NotFoundException) {
                     // Owner might be deleted in Ibexa database

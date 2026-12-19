@@ -8,20 +8,12 @@ use Netgen\ContentBrowser\Item\LocationInterface;
 
 final class Location implements LocationInterface
 {
-    public function __construct(private int $id, private ?int $parentId = null) {}
-
-    public function getLocationId(): int
-    {
-        return $this->id;
+    public string $name {
+        get => 'This is a name (' . $this->locationId . ')';
     }
 
-    public function getName(): string
-    {
-        return 'This is a name (' . $this->id . ')';
-    }
-
-    public function getParentId(): ?int
-    {
-        return $this->parentId;
-    }
+    public function __construct(
+        public private(set) int $locationId,
+        public private(set) ?int $parentId = null,
+    ) {}
 }

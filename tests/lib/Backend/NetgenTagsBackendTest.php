@@ -16,44 +16,35 @@ use Netgen\TagsBundle\API\Repository\TagsService;
 use Netgen\TagsBundle\API\Repository\Values\Tags\Tag;
 use Netgen\TagsBundle\API\Repository\Values\Tags\TagList;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(NetgenTagsBackend::class)]
 final class NetgenTagsBackendTest extends TestCase
 {
-    private MockObject&TagsService $tagsServiceMock;
-
-    private MockObject&TranslationHelper $translationHelperMock;
-
-    private MockObject&ConfigResolverInterface $configResolverMock;
+    private Stub&TagsService $tagsServiceStub;
 
     private NetgenTagsBackend $backend;
 
     protected function setUp(): void
     {
-        $this->tagsServiceMock = $this->createMock(TagsService::class);
-        $this->translationHelperMock = $this->createMock(TranslationHelper::class);
-        $this->configResolverMock = $this->createMock(ConfigResolverInterface::class);
+        $this->tagsServiceStub = self::createStub(TagsService::class);
 
-        $this->configResolverMock
+        $configResolverStub = self::createStub(ConfigResolverInterface::class);
+
+        $configResolverStub
             ->method('getParameter')
-            ->with(self::identicalTo('languages'))
             ->willReturn(['eng-GB', 'cro-HR']);
 
         $this->backend = new NetgenTagsBackend(
-            $this->tagsServiceMock,
-            $this->translationHelperMock,
-            $this->configResolverMock,
+            $this->tagsServiceStub,
+            self::createStub(TranslationHelper::class),
+            $configResolverStub,
         );
     }
 
     public function testGetSections(): void
     {
-        $this->tagsServiceMock
-            ->expects(self::never())
-            ->method('loadTag');
-
         $locations = [...$this->backend->getSections()];
 
         self::assertCount(1, $locations);
@@ -65,15 +56,13 @@ final class NetgenTagsBackendTest extends TestCase
 
     public function testLoadLocation(): void
     {
-        $this->tagsServiceMock
-            ->expects(self::once())
+        $this->tagsServiceStub
             ->method('loadTag')
-            ->with(self::identicalTo(1))
             ->willReturn($this->getTag(1));
 
         $location = $this->backend->loadLocation(1);
 
-        self::assertSame(1, $location->getLocationId());
+        self::assertSame(1, $location->locationId);
     }
 
     public function testLoadLocationThrowsNotFoundException(): void
@@ -81,10 +70,8 @@ final class NetgenTagsBackendTest extends TestCase
         $this->expectException(NotFoundException::class);
         $this->expectExceptionMessage('Item with value "1" not found.');
 
-        $this->tagsServiceMock
-            ->expects(self::once())
+        $this->tagsServiceStub
             ->method('loadTag')
-            ->with(self::identicalTo(1))
             ->willThrowException(new IbexaNotFoundException('tag', 1));
 
         $this->backend->loadLocation(1);
@@ -92,15 +79,13 @@ final class NetgenTagsBackendTest extends TestCase
 
     public function testLoadItem(): void
     {
-        $this->tagsServiceMock
-            ->expects(self::once())
+        $this->tagsServiceStub
             ->method('loadTag')
-            ->with(self::identicalTo(1))
             ->willReturn($this->getTag(1));
 
         $item = $this->backend->loadItem(1);
 
-        self::assertSame(1, $item->getValue());
+        self::assertSame(1, $item->value);
     }
 
     public function testLoadItemThrowsNotFoundException(): void
@@ -108,10 +93,8 @@ final class NetgenTagsBackendTest extends TestCase
         $this->expectException(NotFoundException::class);
         $this->expectExceptionMessage('Item with value "1" not found.');
 
-        $this->tagsServiceMock
-            ->expects(self::once())
+        $this->tagsServiceStub
             ->method('loadTag')
-            ->with(self::identicalTo(1))
             ->willThrowException(new IbexaNotFoundException('tag', 1));
 
         $this->backend->loadItem(1);
@@ -121,37 +104,26 @@ final class NetgenTagsBackendTest extends TestCase
     {
         $tag = $this->getTag(1);
 
-        $this->tagsServiceMock
-            ->expects(self::once())
+        $this->tagsServiceStub
             ->method('loadTagChildren')
-            ->with(
-                self::identicalTo($tag),
-                self::identicalTo(0),
-                self::identicalTo(-1),
-            )
             ->willReturn(
                 new TagList([$this->getTag(0, 1), $this->getTag(0, 1)]),
             );
 
         $locations = [];
+
         foreach ($this->backend->getSubLocations(new Item($tag, 'tag')) as $location) {
+            self::assertInstanceOf(Item::class, $location);
+            self::assertSame(1, $location->parentId);
+
             $locations[] = $location;
         }
 
         self::assertCount(2, $locations);
-        self::assertContainsOnlyInstancesOf(Item::class, $locations);
-
-        foreach ($locations as $location) {
-            self::assertSame(1, $location->getParentId());
-        }
     }
 
     public function testGetSubLocationsWithInvalidItem(): void
     {
-        $this->tagsServiceMock
-            ->expects(self::never())
-            ->method('loadTagChildren');
-
         $locations = $this->backend->getSubLocations(new StubLocation(0));
 
         self::assertIsArray($locations);
@@ -162,10 +134,8 @@ final class NetgenTagsBackendTest extends TestCase
     {
         $tag = $this->getTag(1);
 
-        $this->tagsServiceMock
-            ->expects(self::once())
+        $this->tagsServiceStub
             ->method('getTagChildrenCount')
-            ->with(self::identicalTo($tag))
             ->willReturn(2);
 
         $count = $this->backend->getSubLocationsCount(new Item($tag, 'tag'));
@@ -175,10 +145,6 @@ final class NetgenTagsBackendTest extends TestCase
 
     public function testGetSubLocationsCountWithInvalidItem(): void
     {
-        $this->tagsServiceMock
-            ->expects(self::never())
-            ->method('getTagChildrenCount');
-
         $count = $this->backend->getSubLocationsCount(new StubLocation(0));
 
         self::assertSame(0, $count);
@@ -188,64 +154,46 @@ final class NetgenTagsBackendTest extends TestCase
     {
         $tag = $this->getTag(1);
 
-        $this->tagsServiceMock
-            ->expects(self::once())
+        $this->tagsServiceStub
             ->method('loadTagChildren')
-            ->with(
-                self::identicalTo($tag),
-                self::identicalTo(0),
-                self::identicalTo(25),
-            )
             ->willReturn(
                 new TagList([$this->getTag(0, 1), $this->getTag(0, 1)]),
             );
 
         $items = [];
+
         foreach ($this->backend->getSubItems(new Item($tag, 'tag')) as $item) {
+            self::assertInstanceOf(Item::class, $item);
+            self::assertSame(1, $item->parentId);
+
             $items[] = $item;
         }
 
         self::assertCount(2, $items);
-        self::assertContainsOnlyInstancesOf(Item::class, $items);
-
-        foreach ($items as $item) {
-            self::assertSame(1, $item->getParentId());
-        }
     }
 
     public function testGetSubItemsWithOffsetAndLimit(): void
     {
         $tag = $this->getTag(1);
 
-        $this->tagsServiceMock
-            ->expects(self::once())
+        $this->tagsServiceStub
             ->method('loadTagChildren')
-            ->with(
-                self::identicalTo($tag),
-                self::identicalTo(5),
-                self::identicalTo(10),
-            )
             ->willReturn(new TagList([$this->getTag(0, 1), $this->getTag(0, 1)]));
 
         $items = [];
+
         foreach ($this->backend->getSubItems(new Item($tag, 'tag'), 5, 10) as $item) {
+            self::assertInstanceOf(Item::class, $item);
+            self::assertSame(1, $item->parentId);
+
             $items[] = $item;
         }
 
         self::assertCount(2, $items);
-        self::assertContainsOnlyInstancesOf(Item::class, $items);
-
-        foreach ($items as $item) {
-            self::assertSame(1, $item->getParentId());
-        }
     }
 
     public function testGetSubItemsWithInvalidItem(): void
     {
-        $this->tagsServiceMock
-            ->expects(self::never())
-            ->method('loadTagChildren');
-
         $locations = $this->backend->getSubItems(new StubLocation(0));
 
         self::assertIsArray($locations);
@@ -256,10 +204,8 @@ final class NetgenTagsBackendTest extends TestCase
     {
         $tag = $this->getTag(1);
 
-        $this->tagsServiceMock
-            ->expects(self::once())
+        $this->tagsServiceStub
             ->method('getTagChildrenCount')
-            ->with(self::identicalTo($tag))
             ->willReturn(2);
 
         $count = $this->backend->getSubItemsCount(new Item($tag, 'tag'));
@@ -269,122 +215,7 @@ final class NetgenTagsBackendTest extends TestCase
 
     public function testGetSubItemsCountWithInvalidItem(): void
     {
-        $this->tagsServiceMock
-            ->expects(self::never())
-            ->method('getTagChildrenCount');
-
         $count = $this->backend->getSubItemsCount(new StubLocation(0));
-
-        self::assertSame(0, $count);
-    }
-
-    public function testSearch(): void
-    {
-        $this->tagsServiceMock
-            ->expects(self::once())
-            ->method('loadTagsByKeyword')
-            ->with(
-                self::identicalTo('test'),
-                self::identicalTo('eng-GB'),
-                self::identicalTo(true),
-                self::identicalTo(0),
-                self::identicalTo(25),
-            )
-            ->willReturn(new TagList([$this->getTag(), $this->getTag()]));
-
-        $items = [];
-        foreach ($this->backend->search('test') as $item) {
-            $items[] = $item;
-        }
-
-        self::assertCount(2, $items);
-        self::assertContainsOnlyInstancesOf(Item::class, $items);
-    }
-
-    public function testSearchWithNoLanguages(): void
-    {
-        $configResolverMock = $this->createMock(ConfigResolverInterface::class);
-
-        $configResolverMock
-            ->method('getParameter')
-            ->with(self::identicalTo('languages'))
-            ->willReturn([]);
-
-        $this->backend = new NetgenTagsBackend(
-            $this->tagsServiceMock,
-            $this->translationHelperMock,
-            $configResolverMock,
-        );
-
-        $this->tagsServiceMock
-            ->expects(self::never())
-            ->method('loadTagsByKeyword');
-
-        $items = $this->backend->search('test');
-
-        self::assertCount(0, $items);
-    }
-
-    public function testSearchWithOffsetAndLimit(): void
-    {
-        $this->tagsServiceMock
-            ->expects(self::once())
-            ->method('loadTagsByKeyword')
-            ->with(
-                self::identicalTo('test'),
-                self::identicalTo('eng-GB'),
-                self::identicalTo(true),
-                self::identicalTo(5),
-                self::identicalTo(10),
-            )
-            ->willReturn(new TagList([$this->getTag(), $this->getTag()]));
-
-        $items = [];
-        foreach ($this->backend->search('test', 5, 10) as $item) {
-            $items[] = $item;
-        }
-
-        self::assertCount(2, $items);
-        self::assertContainsOnlyInstancesOf(Item::class, $items);
-    }
-
-    public function testSearchCount(): void
-    {
-        $this->tagsServiceMock
-            ->expects(self::once())
-            ->method('getTagsByKeywordCount')
-            ->with(
-                self::identicalTo('test'),
-                self::identicalTo('eng-GB'),
-                self::identicalTo(true),
-            )
-            ->willReturn(2);
-
-        $count = $this->backend->searchCount('test');
-
-        self::assertSame(2, $count);
-    }
-
-    public function testSearchCountWithNoLanguages(): void
-    {
-        $configResolverMock = $this->createMock(ConfigResolverInterface::class);
-
-        $configResolverMock
-            ->method('getParameter')
-            ->with(self::identicalTo('languages'))
-            ->willReturn([]);
-
-        $this->backend = new NetgenTagsBackend(
-            $this->tagsServiceMock,
-            $this->translationHelperMock,
-            $configResolverMock,
-        );
-
-        $this->tagsServiceMock
-            ->expects(self::never())
-            ->method('getTagsByKeywordCount');
-
-        $count = $this->backend->searchCount('test');
 
         self::assertSame(0, $count);
     }

@@ -11,7 +11,9 @@ use Netgen\ContentBrowser\Item\ItemInterface;
 
 final class Section implements ColumnValueProviderInterface
 {
-    public function __construct(private Repository $repository) {}
+    public function __construct(
+        private Repository $repository,
+    ) {}
 
     public function getValue(ItemInterface $item): ?string
     {
@@ -20,10 +22,10 @@ final class Section implements ColumnValueProviderInterface
         }
 
         return $this->repository->sudo(
-            fn (): string => $this->repository
+            static fn (Repository $repository): string => $repository
                 ->getSectionService()
                 ->loadSection(
-                    $item->getContent()->contentInfo->sectionId,
+                    $item->content->contentInfo->sectionId,
                 )->name,
         );
     }

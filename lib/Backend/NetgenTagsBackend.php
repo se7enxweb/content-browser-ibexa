@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Netgen\ContentBrowser\Ibexa\Backend;
 
 use DateTimeImmutable;
-use Generator;
 use Ibexa\Contracts\Core\Repository\Exceptions\NotFoundException as APINotFoundException;
 use Ibexa\Contracts\Core\SiteAccess\ConfigResolverInterface;
 use Ibexa\Core\Helper\TranslationHelper;
@@ -37,7 +36,7 @@ final class NetgenTagsBackend implements BackendInterface
         yield $this->buildRootItem();
     }
 
-    public function loadLocation($id): Item
+    public function loadLocation(int|string $id): Item
     {
         if ((int) $id === 0) {
             return $this->buildRootItem();
@@ -46,7 +45,7 @@ final class NetgenTagsBackend implements BackendInterface
         return $this->internalLoadItem((int) $id);
     }
 
-    public function loadItem($value): Item
+    public function loadItem(int|string $value): Item
     {
         return $this->internalLoadItem((int) $value);
     }
@@ -58,7 +57,7 @@ final class NetgenTagsBackend implements BackendInterface
         }
 
         $tags = $this->tagsService->loadTagChildren(
-            $location->getTag(),
+            $location->tag,
         );
 
         return $this->buildItems($tags);
@@ -71,7 +70,7 @@ final class NetgenTagsBackend implements BackendInterface
         }
 
         return $this->tagsService->getTagChildrenCount(
-            $location->getTag(),
+            $location->tag,
         );
     }
 
@@ -82,7 +81,7 @@ final class NetgenTagsBackend implements BackendInterface
         }
 
         $tags = $this->tagsService->loadTagChildren(
-            $location->getTag(),
+            $location->tag,
             $offset,
             $limit,
         );
@@ -97,22 +96,8 @@ final class NetgenTagsBackend implements BackendInterface
         }
 
         return $this->tagsService->getTagChildrenCount(
-            $location->getTag(),
+            $location->tag,
         );
-    }
-
-    public function search(string $searchText, int $offset = 0, int $limit = 25): iterable
-    {
-        $searchQuery = new SearchQuery($searchText);
-        $searchQuery->setOffset($offset);
-        $searchQuery->setLimit($limit);
-
-        return $this->searchItems($searchQuery)->getResults();
-    }
-
-    public function searchCount(string $searchText): int
-    {
-        return $this->searchItemsCount(new SearchQuery($searchText));
     }
 
     public function searchItems(SearchQuery $searchQuery): SearchResultInterface
@@ -124,11 +109,11 @@ final class NetgenTagsBackend implements BackendInterface
         }
 
         $tags = $this->tagsService->loadTagsByKeyword(
-            $searchQuery->getSearchText(),
+            $searchQuery->searchText,
             $languages[0],
             true,
-            $searchQuery->getOffset(),
-            $searchQuery->getLimit(),
+            $searchQuery->offset,
+            $searchQuery->limit,
         );
 
         return new SearchResult($this->buildItems($tags));
@@ -143,7 +128,7 @@ final class NetgenTagsBackend implements BackendInterface
         }
 
         return $this->tagsService->getTagsByKeywordCount(
-            $searchQuery->getSearchText(),
+            $searchQuery->searchText,
             $languages[0],
         );
     }
@@ -198,9 +183,9 @@ final class NetgenTagsBackend implements BackendInterface
     /**
      * Builds the items from provided tags.
      *
-     * @return \Generator<\Netgen\ContentBrowser\Ibexa\Item\NetgenTags\Item>
+     * @return iterable<\Netgen\ContentBrowser\Ibexa\Item\NetgenTags\Item>
      */
-    private function buildItems(TagList $tags): Generator
+    private function buildItems(TagList $tags): iterable
     {
         foreach ($tags as $tag) {
             yield $this->buildItem($tag);

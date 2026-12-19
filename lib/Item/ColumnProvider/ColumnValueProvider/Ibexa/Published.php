@@ -10,7 +10,9 @@ use Netgen\ContentBrowser\Item\ItemInterface;
 
 final class Published implements ColumnValueProviderInterface
 {
-    public function __construct(private string $dateFormat) {}
+    public function __construct(
+        private string $dateFormat,
+    ) {}
 
     public function getValue(ItemInterface $item): ?string
     {
@@ -18,7 +20,7 @@ final class Published implements ColumnValueProviderInterface
             return null;
         }
 
-        return $item->getContent()->contentInfo->publishedDate->format(
+        return $item->content->contentInfo->publishedDate->format(
             $this->dateFormat,
         );
     }

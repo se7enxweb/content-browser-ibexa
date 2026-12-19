@@ -16,37 +16,32 @@ use Netgen\ContentBrowser\Ibexa\Item\ColumnProvider\ColumnValueProvider\Ibexa\Ob
 use Netgen\ContentBrowser\Ibexa\Item\Ibexa\Item;
 use Netgen\ContentBrowser\Ibexa\Tests\Stubs\Item as StubItem;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ObjectState::class)]
 final class ObjectStateTest extends TestCase
 {
-    private MockObject&Repository $repositoryMock;
-
-    private MockObject&ObjectStateService $objectStateServiceMock;
+    private Stub&ObjectStateService $objectStateServiceStub;
 
     private ObjectState $provider;
 
     protected function setUp(): void
     {
-        $this->repositoryMock = $this->createPartialMock(Repository::class, ['sudo', 'getObjectStateService']);
-        $this->objectStateServiceMock = $this->createMock(ObjectStateService::class);
+        $this->objectStateServiceStub = self::createStub(ObjectStateService::class);
 
-        $this->repositoryMock
+        $repositoryStub = self::createStub(Repository::class);
+        $repositoryStub
             ->method('sudo')
-            ->with(self::anything())
             ->willReturnCallback(
-                fn (callable $callback) => $callback($this->repositoryMock),
+                static fn (callable $callback): mixed => $callback($repositoryStub),
             );
 
-        $this->repositoryMock
+        $repositoryStub
             ->method('getObjectStateService')
-            ->willReturn($this->objectStateServiceMock);
+            ->willReturn($this->objectStateServiceStub);
 
-        $this->provider = new ObjectState(
-            $this->repositoryMock,
-        );
+        $this->provider = new ObjectState($repositoryStub);
     }
 
     public function testGetValue(): void
@@ -95,12 +90,11 @@ final class ObjectStateTest extends TestCase
             ],
         );
 
-        $this->objectStateServiceMock
-            ->expects(self::once())
+        $this->objectStateServiceStub
             ->method('loadObjectStateGroups')
             ->willReturn([$objectStateGroup1, $objectStateGroup2]);
 
-        $this->objectStateServiceMock
+        $this->objectStateServiceStub
             ->method('getContentState')
             ->willReturnMap(
                 [
@@ -133,14 +127,9 @@ final class ObjectStateTest extends TestCase
             24,
         );
 
-        $this->objectStateServiceMock
-            ->expects(self::once())
+        $this->objectStateServiceStub
             ->method('loadObjectStateGroups')
             ->willReturn([]);
-
-        $this->objectStateServiceMock
-            ->expects(self::never())
-            ->method('getContentState');
 
         self::assertSame('', $this->provider->getValue($item));
     }

@@ -28,8 +28,8 @@ use function explode;
 use function in_array;
 use function is_array;
 use function is_string;
+use function mb_trim;
 use function sprintf;
-use function trim;
 use function usort;
 
 final class IbexaBackend implements BackendInterface
@@ -69,18 +69,18 @@ final class IbexaBackend implements BackendInterface
         usort(
             $items,
             static function (LocationInterface $item1, LocationInterface $item2) use ($sortMap): int {
-                if ($item1->getLocationId() === $item2->getLocationId()) {
+                if ($item1->locationId === $item2->locationId) {
                     return 0;
                 }
 
-                return $sortMap[(int) $item1->getLocationId()] <=> $sortMap[(int) $item2->getLocationId()];
+                return $sortMap[$item1->locationId] <=> $sortMap[$item2->locationId];
             },
         );
 
         return $items;
     }
 
-    public function loadLocation($id): Item
+    public function loadLocation(int|string $id): Item
     {
         $query = new LocationQuery();
         $query->filter = new Criterion\LocationId((int) $id);
@@ -99,7 +99,7 @@ final class IbexaBackend implements BackendInterface
         );
     }
 
-    public function loadItem($value): Item
+    public function loadItem(int|string $value): Item
     {
         $criteria = [];
         if ($this->config->getItemType() === 'ibexa_location') {
@@ -135,7 +135,7 @@ final class IbexaBackend implements BackendInterface
         $this->locationContentTypes ??= $this->getLocationContentTypes();
 
         $criteria = [
-            new Criterion\ParentLocationId((int) $location->getLocationId()),
+            new Criterion\ParentLocationId((int) $location->locationId),
         ];
 
         if (count($this->locationContentTypes) > 0) {
@@ -145,7 +145,7 @@ final class IbexaBackend implements BackendInterface
         $query = new LocationQuery();
         $query->filter = new Criterion\LogicalAnd($criteria);
         $query->limit = 9999;
-        $query->sortClauses = $location->getLocation()->getSortClauses();
+        $query->sortClauses = $location->location->getSortClauses();
 
         $result = $this->searchService->findLocations($query);
 
@@ -157,7 +157,7 @@ final class IbexaBackend implements BackendInterface
         $this->locationContentTypes ??= $this->getLocationContentTypes();
 
         $criteria = [
-            new Criterion\ParentLocationId((int) $location->getLocationId()),
+            new Criterion\ParentLocationId((int) $location->locationId),
         ];
 
         if (count($this->locationContentTypes) > 0) {
@@ -180,14 +180,14 @@ final class IbexaBackend implements BackendInterface
         }
 
         $criteria = [
-            new Criterion\ParentLocationId((int) $location->getLocationId()),
+            new Criterion\ParentLocationId((int) $location->locationId),
         ];
 
         $query = new LocationQuery();
         $query->offset = $offset;
         $query->limit = $limit;
         $query->filter = new Criterion\LogicalAnd($criteria);
-        $query->sortClauses = $location->getLocation()->getSortClauses();
+        $query->sortClauses = $location->location->getSortClauses();
 
         $result = $this->searchService->findLocations($query);
 
@@ -197,7 +197,7 @@ final class IbexaBackend implements BackendInterface
     public function getSubItemsCount(LocationInterface $location): int
     {
         $criteria = [
-            new Criterion\ParentLocationId((int) $location->getLocationId()),
+            new Criterion\ParentLocationId((int) $location->locationId),
         ];
 
         $query = new LocationQuery();
@@ -209,26 +209,12 @@ final class IbexaBackend implements BackendInterface
         return $result->totalCount ?? 0;
     }
 
-    public function search(string $searchText, int $offset = 0, int $limit = 25): iterable
-    {
-        $searchQuery = new SearchQuery($searchText);
-        $searchQuery->setOffset($offset);
-        $searchQuery->setLimit($limit);
-
-        return $this->searchItems($searchQuery)->getResults();
-    }
-
-    public function searchCount(string $searchText): int
-    {
-        return $this->searchItemsCount(new SearchQuery($searchText));
-    }
-
     public function searchItems(SearchQuery $searchQuery): SearchResultInterface
     {
         $query = new LocationQuery();
 
-        $searchText = $searchQuery->getSearchText();
-        if (trim($searchText) !== '') {
+        $searchText = $searchQuery->searchText;
+        if (mb_trim($searchText) !== '') {
             $query->query = new Criterion\FullText($searchText);
         }
 
@@ -236,9 +222,9 @@ final class IbexaBackend implements BackendInterface
             new Criterion\Location\IsMainLocation(Criterion\Location\IsMainLocation::MAIN),
         ];
 
-        $searchLocation = $searchQuery->getLocation();
+        $searchLocation = $searchQuery->location;
         if ($searchLocation instanceof LocationInterface) {
-            $location = $this->locationService->loadLocation((int) $searchLocation->getLocationId());
+            $location = $this->locationService->loadLocation((int) $searchLocation->locationId);
 
             $criteria[] = new Criterion\Subtree($location->pathString);
             $criteria[] = new Criterion\LogicalNot(new Criterion\LocationId($location->id));
@@ -246,8 +232,8 @@ final class IbexaBackend implements BackendInterface
 
         $query->filter = new Criterion\LogicalAnd($criteria);
 
-        $query->offset = $searchQuery->getOffset();
-        $query->limit = $searchQuery->getLimit();
+        $query->offset = $searchQuery->offset;
+        $query->limit = $searchQuery->limit;
 
         $result = $this->searchService->findLocations($query);
 
@@ -258,8 +244,8 @@ final class IbexaBackend implements BackendInterface
     {
         $query = new LocationQuery();
 
-        $searchText = $searchQuery->getSearchText();
-        if (trim($searchText) !== '') {
+        $searchText = $searchQuery->searchText;
+        if (mb_trim($searchText) !== '') {
             $query->query = new Criterion\FullText($searchText);
         }
 
@@ -267,9 +253,9 @@ final class IbexaBackend implements BackendInterface
             new Criterion\Location\IsMainLocation(Criterion\Location\IsMainLocation::MAIN),
         ];
 
-        $searchLocation = $searchQuery->getLocation();
+        $searchLocation = $searchQuery->location;
         if ($searchLocation instanceof LocationInterface) {
-            $location = $this->locationService->loadLocation((int) $searchLocation->getLocationId());
+            $location = $this->locationService->loadLocation((int) $searchLocation->locationId);
 
             $criteria[] = new Criterion\Subtree($location->pathString);
             $criteria[] = new Criterion\LogicalNot(new Criterion\LocationId($location->id));
@@ -286,17 +272,18 @@ final class IbexaBackend implements BackendInterface
 
     /**
      * Builds the item from provided search hit.
+     *
+     * @param \Ibexa\Contracts\Core\Repository\Values\Content\Search\SearchHit<\Ibexa\Contracts\Core\Repository\Values\Content\Location> $searchHit
      */
     private function buildItem(SearchHit $searchHit): Item
     {
-        /** @var \Ibexa\Contracts\Core\Repository\Values\Content\Location $location */
         $location = $searchHit->valueObject;
 
         return new Item(
             $location,
             $this->config->getItemType() === 'ibexa_location' ?
-                (int) $location->id :
-                (int) $location->contentInfo->id,
+                $location->id :
+                $location->contentInfo->id,
             $this->isSelectable($location->getContent()),
         );
     }
@@ -304,12 +291,14 @@ final class IbexaBackend implements BackendInterface
     /**
      * Builds the items from search result and its hits.
      *
+     * @param \Ibexa\Contracts\Core\Repository\Values\Content\Search\SearchResult<\Ibexa\Contracts\Core\Repository\Values\Content\Location> $searchResult
+     *
      * @return \Netgen\ContentBrowser\Ibexa\Item\Ibexa\Item[]
      */
     private function buildItems(IbexaSearchResult $searchResult): array
     {
         return array_map(
-            fn (SearchHit $searchHit): Item => $this->buildItem($searchHit),
+            $this->buildItem(...),
             $searchResult->searchHits,
         );
     }
@@ -323,12 +312,12 @@ final class IbexaBackend implements BackendInterface
             return true;
         }
 
-        if (!isset($this->allowedContentTypes)) {
+        if ($this->allowedContentTypes === null) {
             $this->allowedContentTypes = [];
 
             $allowedContentTypes = $this->config->getParameter('allowed_content_types');
             if (is_string($allowedContentTypes) && $allowedContentTypes !== '') {
-                $this->allowedContentTypes = array_map('trim', explode(',', $allowedContentTypes));
+                $this->allowedContentTypes = array_map(mb_trim(...), explode(',', $allowedContentTypes));
             }
         }
 
@@ -347,7 +336,7 @@ final class IbexaBackend implements BackendInterface
         if ($this->config->hasParameter('location_content_types')) {
             $locationContentTypes = $this->config->getParameter('location_content_types');
             if (is_string($locationContentTypes) && $locationContentTypes !== '') {
-                return array_map('trim', explode(',', $locationContentTypes));
+                return array_map(mb_trim(...), explode(',', $locationContentTypes));
             }
 
             if (is_array($locationContentTypes) && count($locationContentTypes) > 0) {
@@ -366,7 +355,7 @@ final class IbexaBackend implements BackendInterface
         if ($this->config->hasParameter('sections')) {
             $sections = $this->config->getParameter('sections');
             if (is_string($sections) && $sections !== '') {
-                return array_map('intval', explode(',', $sections));
+                return array_map(intval(...), explode(',', $sections));
             }
 
             if (is_array($sections) && count($sections) > 0) {

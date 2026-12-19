@@ -14,7 +14,10 @@ use function in_array;
 
 final class ParentTag implements ColumnValueProviderInterface
 {
-    public function __construct(private TagsService $tagsService, private TranslationHelper $translationHelper) {}
+    public function __construct(
+        private TagsService $tagsService,
+        private TranslationHelper $translationHelper,
+    ) {}
 
     public function getValue(ItemInterface $item): ?string
     {
@@ -23,13 +26,13 @@ final class ParentTag implements ColumnValueProviderInterface
         }
 
         return $this->tagsService->sudo(
-            function () use ($item): string {
-                if (in_array($item->getTag()->parentTagId, ['0', 0, null], true)) {
+            function (TagsService $tagsService) use ($item): string {
+                if (in_array($item->tag->parentTagId, ['0', 0, null], true)) {
                     return '(No parent)';
                 }
 
                 return (string) $this->translationHelper->getTranslatedByMethod(
-                    $this->tagsService->loadTag($item->getTag()->parentTagId),
+                    $tagsService->loadTag($item->tag->parentTagId),
                     'getKeyword',
                 );
             },
