@@ -12,7 +12,7 @@
     "require": {
         "php": "^8.4",
         "netgen/content-browser": "~2.0.0",
-        "ibexa/core": "^6.0"
+        "se7enxweb/exponential-platform-dxp-core": "^6.0.0.2"
     },
     "require-dev": {
         "netgen/layouts-coding-standard": "^3.0",
